@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>الأدب والنصوص – رسمات ثلاثية الأبعاد</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,Tahoma,sans-serif}
+#c{position:fixed;inset:0;touch-action:none}
+#msg{position:fixed;left:0;right:0;bottom:0;padding:14px 16px 22px;text-align:center;color:#fff;background:linear-gradient(transparent,#000a);z-index:5;font-size:16px;line-height:1.7}
+#start{position:fixed;inset:0;background:#0f1420;color:#fff;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;padding:24px}
+#start button{font:inherit;font-size:19px;border:0;border-radius:999px;padding:14px 34px;background:#7B5FA3;color:#fff}
+</style>
+<script type="importmap">
+{"imports":{
+"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+"three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+"mindar-image-three":"https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"}}
+</script></head><body>
+<div id="start"><h2>رسمات الملزمة ثلاثية الأبعاد</h2><div>اضغط ابدأ ثم اسمح للكاميرا،<br>ووجّهها نحو أي رسمة في الملزمة.</div><button id="go">ابدأ</button></div>
+<div id="c"></div><div id="msg">وجّه الكاميرا نحو الرسمة<br><small>اسحب بإصبع للتدوير · اقرص بإصبعين للتكبير</small></div>
+<script type="module">
+import * as THREE from 'three';
+import {MindARThree} from 'mindar-image-three';
+const U=.12; // حجم الوحدة بالنسبة لعرض الرسمة المطبوعة
+const mat=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:.1,...o});
+const sph=(p,r,c)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),mat(c));m.position.set(...p);return m};
+function cyl(a,b,r,c){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),d=B.clone().sub(A);
+ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),12),mat(c));
+ m.position.copy(A.clone().add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return m}
+/* ---- 0: الكيمياء: الميثان ---- */
+function chem(){const g=new THREE.Group();g.add(sph([0,0,0],.95,0x3b4252));
+ [[1,1,1],[1,-1,-1],[-1,1,-1],[-1,-1,1]].forEach(v=>{const p=new THREE.Vector3(...v).normalize().multiplyScalar(1.9).toArray();
+  g.add(cyl([0,0,0],p,.12,0x9aa3b5));g.add(sph(p,.62,0xf2f4f8));});return g}
+/* ---- 1: الفيزياء: مستوى مائل ---- */
+function phys(){const g=new THREE.Group();
+ const s=new THREE.Shape();s.moveTo(-2,0);s.lineTo(2,0);s.lineTo(-2,2.2);s.closePath();
+ const pr=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:2,bevelEnabled:false}),mat(0x5c7aa8));pr.position.z=-1;g.add(pr);
+ const ang=Math.atan2(2.2,4);const blk=new THREE.Mesh(new THREE.BoxGeometry(1.4,.9,1.3),mat(0xe8a95b));
+ blk.rotation.z=-ang;const n=new THREE.Vector3(Math.sin(ang),Math.cos(ang),0);
+ const mid=new THREE.Vector3(0,1.1,0).add(n.clone().multiplyScalar(.45));blk.position.copy(mid);g.add(blk);
+ const arr=(d,c,l)=>g.add(new THREE.ArrowHelper(d.clone().normalize(),mid,l,c,.35,.2));
+ arr(new THREE.Vector3(0,-1,0),0xff6b6b,2.1);arr(n,0x5ee08a,1.7);arr(new THREE.Vector3(-Math.cos(ang),Math.sin(ang),0),0xffd45e,1.4);
+ return g}
+/* ---- 2: الأحياء: DNA ---- */
+function bio(){const g=new THREE.Group();const N=22,R=1.2,rise=.34;
+ const P=(i,k)=>{const t=i*.55+k*Math.PI;return [R*Math.cos(t),(i-N/2)*rise,R*Math.sin(t)]};
+ const cols=[[0xff7a7a,0x7ab8ff],[0xffd45e,0x5ee08a]];
+ for(let i=0;i<N;i++){const a=P(i,0),b=P(i,1),m=a.map((x,j)=>(x+b[j])/2),c=cols[i%2];
+  g.add(cyl(a,m,.07,c[0]));g.add(cyl(m,b,.07,c[1]));g.add(sph(a,.2,0xc9a7ff));g.add(sph(b,.2,0xc9a7ff));
+  if(i<N-1){g.add(cyl(a,P(i+1,0),.06,0xc9a7ff));g.add(cyl(b,P(i+1,1),.06,0xc9a7ff));}}
+ g.rotation.z=Math.PI/2*0;return g}
+const builders=[chem,phys,bio]; // ترتيب الأهداف في targets.mind
+const scales=[1,1,.55];
+document.getElementById('go').onclick=async()=>{
+ document.getElementById('start').remove();
+ const mindar=new MindARThree({container:document.getElementById('c'),imageTargetSrc:'./targets.mind'});
+ const {renderer,scene,camera}=mindar;
+ scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1.3));const dl=new THREE.DirectionalLight(0xffffff,1.6);dl.position.set(2,4,5);scene.add(dl);
+ const roots=[];
+ builders.forEach((b,i)=>{const anchor=mindar.addAnchor(i);const holder=new THREE.Group();holder.position.z=.15;
+  const model=b();model.scale.setScalar(U*scales[i]);holder.add(model);anchor.group.add(holder);
+  anchor.onTargetFound=()=>{document.getElementById('msg').style.display='none';active=holder};
+  anchor.onTargetLost=()=>{if(active===holder){active=null;document.getElementById('msg').style.display=''}};
+  roots.push(holder)});
+ let active=null;
+ // التحكم باللمس: سحب = تدوير، قرص = تكبير
+ const el=renderer.domElement.parentElement,pts=new Map();let pd=0;
+ el.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);pd=0});
+ el.addEventListener('pointermove',e=>{if(!active||!pts.has(e.pointerId))return;const o=pts.get(e.pointerId);
+  if(pts.size===1){active.rotation.y+=(e.clientX-o[0])*.01;active.rotation.x+=(e.clientY-o[1])*.01}
+  pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd){const s=Math.max(.4,Math.min(4,active.scale.x*d/pd));active.scale.setScalar(s)}pd=d}});
+ const up=e=>{pts.delete(e.pointerId);pd=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+ await mindar.start();
+ renderer.setAnimationLoop(()=>{renderer.render(scene,camera)});
+};
+</script></body></html>
